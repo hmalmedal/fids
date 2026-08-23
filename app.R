@@ -81,6 +81,15 @@ flight_status_text <- function(status_code, status_time, fallback) {
   )
 }
 
+filter_recent_flights <- function(flights, now = with_tz(Sys.time(), "Europe/Oslo")) {
+  flights |>
+    filter(!(
+      status_code %in% c("A", "D") &
+        !is.na(status_time) &
+        status_time < now - minutes(10)
+    ))
+}
+
 fetch_flights <- function(airport_code, reference) {
   url <- paste0(
     "https://asrv.avinor.no/XmlFeed/v1.0?TimeFrom=3&TimeTo=20&airport=",
@@ -294,7 +303,9 @@ server <- function(input, output, session) {
   output$detail_heading <- renderText(if (input$direction == "D") "Gate" else "B\u00e5nd")
 
   visible_flights <- reactive({
+    invalidateLater(30000, session)
     flights() |>
+      filter_recent_flights() |>
       filter(direction == input$direction) |>
       arrange(scheduled) |>
       slice_head(n = 10)
