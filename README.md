@@ -15,5 +15,8 @@ Appen krever pakkene `shiny`, `xml2`, `dplyr`, `purrr`, `tibble`, `lubridate`,
 
 Flyplassene som vises i nedtrekkslisten vedlikeholdes i `data/airports.csv`.
 
+Statuskodene tolkes etter Avinors feltbeskrivelse. Statustidene er oppgitt i
+UTC i XML-strømmen og vises konvertert til norsk lokal tid i appen.
+
 Designet er en selvstendig tolkning og bruker ikke Avinors logo eller andre
 merkevareelementer.

@@ -19,6 +19,7 @@ airport_data <- read.csv(
 airport_choices <- setNames(airport_data$code, airport_data$airport)
 
 airport_labels <- setNames(names(airport_choices), airport_choices)
+reference_cache <- new.env(parent = emptyenv())
 
 xml_value <- function(node, xpath) {
   value <- xml_text(xml_find_first(node, xpath), trim = TRUE)
@@ -40,6 +41,13 @@ read_code_map <- function(url, node_xpath = "//*", text_xpath = NULL) {
 }
 
 load_reference_data <- function() {
+  if (
+    exists("data", envir = reference_cache, inherits = FALSE) &&
+      difftime(Sys.time(), reference_cache$updated, units = "hours") < 24
+  ) {
+    return(reference_cache$data)
+  }
+
   airports <- read_code_map(
     "https://asrv.avinor.no/airportNames/v1.0",
     "/*/*"
@@ -56,7 +64,21 @@ load_reference_data <- function() {
     filter(!is.na(code), !is.na(label)) |>
     distinct(code, .keep_all = TRUE)
 
-  list(airports = airports, airlines = airlines, statuses = statuses)
+  data <- list(airports = airports, airlines = airlines, statuses = statuses)
+  reference_cache$data <- data
+  reference_cache$updated <- Sys.time()
+  data
+}
+
+flight_status_text <- function(status_code, status_time, fallback) {
+  case_when(
+    status_code == "A" & !is.na(status_time) ~ paste("Landet", format(status_time, "%H:%M")),
+    status_code == "D" & !is.na(status_time) ~ paste("Avreist", format(status_time, "%H:%M")),
+    status_code == "E" & !is.na(status_time) ~ paste("Ny tid", format(status_time, "%H:%M")),
+    status_code == "N" & !is.na(status_time) ~ paste("Ny info", format(status_time, "%H:%M")),
+    status_code == "C" ~ "Innstilt",
+    TRUE ~ coalesce(fallback, "I rute")
+  )
 }
 
 fetch_flights <- function(airport_code, reference) {
@@ -69,7 +91,10 @@ fetch_flights <- function(airport_code, reference) {
   if (!length(nodes)) stop("Ingen flygninger i datastr\u00f8mmen")
 
   flights <- tibble(
-    id = map_chr(nodes, ~ xml_attr(.x, "uniqueID")),
+    id = map_chr(nodes, ~ coalesce(
+      xml_attr(.x, "uniqueId"),
+      xml_attr(.x, "uniqueID")
+    )),
     airline_code = map_chr(nodes, ~ xml_value(.x, ".//airline")),
     flight_id = map_chr(nodes, ~ xml_value(.x, ".//flight_id")),
     scheduled = map_chr(nodes, ~ xml_value(.x, ".//schedule_time")),
@@ -77,7 +102,7 @@ fetch_flights <- function(airport_code, reference) {
     airport_code = map_chr(nodes, ~ xml_value(.x, ".//airport")),
     via_code = map_chr(nodes, ~ xml_value(.x, ".//via_airport")),
     gate = map_chr(nodes, ~ xml_value(.x, ".//gate")),
-    belt = map_chr(nodes, ~ xml_value(.x, ".//belt")),
+    belt = map_chr(nodes, ~ xml_value(.x, ".//belt_number | .//belt")),
     status_code = map_chr(nodes, ~ xml_attr(xml_find_first(.x, ".//status"), "code")),
     status_time = map_chr(nodes, ~ xml_attr(xml_find_first(.x, ".//status"), "time"))
   ) |>
@@ -94,7 +119,7 @@ fetch_flights <- function(airport_code, reference) {
     mutate(
       place = coalesce(place, airport_code, "Ukjent"),
       airline = coalesce(airline, airline_code, ""),
-      status = coalesce(status, "I rute"),
+      status = flight_status_text(status_code, status_time, status),
       gate = na_if(gate, ""),
       belt = na_if(belt, "")
     )
@@ -221,7 +246,17 @@ ui <- fluidPage(
       div(
         class = "board-footer",
         uiOutput("feed_state", inline = TRUE),
-        span(class = "footer-note", "Tidene vises i lokal tid")
+        div(
+          class = "footer-meta",
+          span(class = "footer-note", "Tidene vises i lokal tid"),
+          tags$a(
+            class = "data-credit",
+            href = "https://www.avinor.no/",
+            target = "_blank",
+            rel = "noopener noreferrer",
+            "Flydata fra Avinor"
+          )
+        )
       )
     )
   )
@@ -275,12 +310,12 @@ server <- function(input, output, session) {
 
   output$feed_state <- renderUI({
     state <- source_state()
-    div(
-      class = paste("feed-status", if (state$live) "is-live" else "is-demo"),
-      span(class = "signal-dot"),
-      if (state$live) "Direkte flydata" else "Reservevisning",
-      span(class = "updated", paste("\u00b7 oppdatert", format(state$updated, "%H:%M")))
-    )
+      div(
+        class = paste("feed-status", if (state$live) "is-live" else "is-demo"),
+        span(class = "signal-dot"),
+        if (state$live) "Direkte flydata" else "Reservevisning",
+        span(class = "updated", paste("\u00b7 oppdatert", format(state$updated, "%H:%M")))
+      )
   })
 }
 

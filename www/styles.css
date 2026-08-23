@@ -90,6 +90,9 @@ body {
 .signal-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 10px rgba(255, 200, 87, .5); }
 .is-live .signal-dot { background: #48d7aa; box-shadow: 0 0 10px rgba(72, 215, 170, .5); }
 .updated { color: #526b80; text-transform: none; letter-spacing: 0; }
+.footer-meta { display: flex; align-items: center; gap: 16px; }
+.data-credit { color: #7890a5; text-decoration: underline; text-underline-offset: 3px; }
+.data-credit:hover, .data-credit:focus { color: var(--cyan); }
 
 @media (max-width: 760px) {
   .topbar { min-height: 88px; padding: 17px 18px; }
@@ -115,6 +118,7 @@ body {
   .mobile-label { display: block; color: var(--muted); font: 9px Inter, sans-serif; text-transform: uppercase; letter-spacing: .08em; text-align: center; margin-bottom: 3px; }
   .status-cell { grid-area: status; justify-self: end; font-size: 11px; padding: 5px 8px; }
   .footer-note { display: none; }
+  .footer-meta { margin-left: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
