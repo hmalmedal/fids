@@ -90,6 +90,53 @@ filter_recent_flights <- function(flights, now = with_tz(Sys.time(), "Europe/Osl
     ))
 }
 
+normalize_via_codes <- function(value, local_code, main_code) {
+  if (is.na(value) || !nzchar(str_trim(value))) return(character())
+
+  codes <- str_split(value, ",", simplify = FALSE)[[1]] |>
+    str_trim() |>
+    str_to_upper()
+  codes <- codes[nzchar(codes)]
+  codes <- codes[!codes %in% c(local_code, main_code)]
+  unique(codes)
+}
+
+format_via_details <- function(codes, airport_names) {
+  if (!length(codes)) {
+    return(list(desktop = "", mobile = "", title = ""))
+  }
+
+  matched_names <- airport_names$label[match(codes, airport_names$code)]
+  names <- coalesce(matched_names, codes)
+  count <- length(codes)
+  compact <- paste0(
+    str_flatten(codes[seq_len(min(2, count))], collapse = " \u00b7 "),
+    if (count > 2) paste0(" +", count - 2) else ""
+  )
+
+  list(
+    desktop = if (count <= 2) str_flatten(names, collapse = " \u00b7 ") else compact,
+    mobile = compact,
+    title = paste("Mellomlanding:", str_flatten(names, collapse = " \u2192 "))
+  )
+}
+
+add_via_details <- function(flights, local_code, airport_names) {
+  flights |>
+    mutate(
+      via_codes = map2(
+        via_code,
+        airport_code,
+        ~ normalize_via_codes(.x, local_code, .y)
+      ),
+      via_details = map(via_codes, ~ format_via_details(.x, airport_names)),
+      via_desktop = map_chr(via_details, "desktop"),
+      via_mobile = map_chr(via_details, "mobile"),
+      via_title = map_chr(via_details, "title")
+    ) |>
+    select(-via_details)
+}
+
 fetch_flights <- function(airport_code, reference) {
   url <- paste0(
     "https://asrv.avinor.no/XmlFeed/v1.0?TimeFrom=3&TimeTo=20&airport=",
@@ -131,7 +178,8 @@ fetch_flights <- function(airport_code, reference) {
       status = flight_status_text(status_code, status_time, status),
       gate = na_if(gate, ""),
       belt = na_if(belt, "")
-    )
+    ) |>
+    add_via_details(airport_code, reference$airports)
 
   now <- with_tz(Sys.time(), "Europe/Oslo")
   upcoming <- flights |>
@@ -141,7 +189,7 @@ fetch_flights <- function(airport_code, reference) {
 
 demo_flights <- function() {
   now <- floor_date(with_tz(Sys.time(), "Europe/Oslo"), "5 minutes")
-  tibble(
+  flights <- tibble(
     id = paste0("demo-", 1:12),
     airline_code = rep(c("DY", "SK", "WF"), 4),
     flight_id = c("DY 421", "SK 4513", "WF 507", "DY 422", "SK 1326", "WF 506",
@@ -149,7 +197,7 @@ demo_flights <- function() {
     scheduled = now + minutes(c(10, 35, 65, 95, 130, 165, 205, 250, 300, 355, 420, 485)),
     direction = rep(c("D", "A"), 6),
     airport_code = c("OSL", "BGO", "TRD", "OSL", "SVG", "BGO", "OSL", "TOS", "BGO", "TRD", "OSL", "BGO"),
-    via_code = NA_character_,
+    via_code = c(NA, NA, NA, NA, "OSL", NA, NA, "BOO", NA, NA, "BGO, SVG, TOS", NA),
     gate = c("3", "2", "4", "3", NA, "2", "5", "3", "2", "4", "3", "2"),
     belt = c(NA, "1", NA, "2", NA, "1", NA, "2", NA, "1", NA, "2"),
     status_code = NA_character_, status_time = as.POSIXct(NA),
@@ -158,6 +206,12 @@ demo_flights <- function() {
     status = c("Boarding", "Forventet 20:45", "I rute", "Ny tid 21:30", "I rute", "Landet",
                "I rute", "I rute", "Forventet 23:10", "I rute", "I rute", "I rute")
   )
+
+  demo_airports <- tibble(
+    code = c("OSL", "BGO", "SVG", "TOS", "BOO"),
+    label = c("Oslo", "Bergen", "Stavanger", "Troms\u00f8", "Bod\u00f8")
+  )
+  add_via_details(flights, "MOL", demo_airports)
 }
 
 status_class <- function(status) {
@@ -174,6 +228,15 @@ flight_row <- function(row, direction) {
   detail_label <- if (direction == "D") "Gate" else "B\u00e5nd"
   detail <- if (direction == "D") row$gate else row$belt
   detail <- ifelse(is.na(detail) || detail == "", "\u2013", detail)
+  via <- if (nzchar(row$via_desktop)) {
+    span(
+      class = "via-line",
+      title = row$via_title,
+      span(class = "via-prefix", "via "),
+      span(class = "via-desktop", row$via_desktop),
+      span(class = "via-mobile", row$via_mobile)
+    )
+  }
 
   div(
     class = "flight-row",
@@ -181,6 +244,7 @@ flight_row <- function(row, direction) {
     div(
       class = "place-cell",
       span(class = "place-name", row$place),
+      via,
       span(class = "airline-name", row$airline)
     ),
     div(class = "flight-cell", row$flight_id),
