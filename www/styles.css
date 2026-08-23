@@ -1,0 +1,122 @@
+:root {
+  --night: #07101b;
+  --panel: #0c1928;
+  --panel-2: #101f30;
+  --line: rgba(164, 190, 213, 0.16);
+  --muted: #89a0b5;
+  --text: #f4f8fb;
+  --cyan: #42d7d0;
+  --blue: #4ca8ff;
+  --amber: #ffc857;
+  --red: #ff6b6b;
+}
+
+* { box-sizing: border-box; }
+
+html, body { min-height: 100%; }
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(circle at 78% -20%, rgba(45, 128, 190, 0.22), transparent 38rem),
+    var(--night);
+  color: var(--text);
+  font-family: Inter, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.container-fluid { padding: 0; }
+.screen-shell { min-height: 100vh; }
+
+.topbar {
+  min-height: 108px;
+  padding: 24px clamp(24px, 5vw, 76px);
+  border-bottom: 1px solid var(--line);
+  background: rgba(4, 12, 21, 0.68);
+  backdrop-filter: blur(16px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.identity { display: flex; align-items: center; gap: 17px; }
+.mark { width: 39px; height: 39px; position: relative; transform: rotate(-12deg); }
+.mark span { position: absolute; height: 8px; border-radius: 99px; background: var(--cyan); left: 0; }
+.mark span:nth-child(1) { width: 39px; top: 3px; }
+.mark span:nth-child(2) { width: 29px; top: 15px; left: 6px; opacity: .8; }
+.mark span:nth-child(3) { width: 18px; top: 27px; left: 12px; opacity: .55; }
+.product-name { color: var(--cyan); letter-spacing: .22em; font-weight: 700; font-size: 12px; }
+.airport-name { display: block; margin-top: 3px; font-size: 21px; font-weight: 600; letter-spacing: -.02em; }
+.clock-wrap { text-align: right; }
+.clock { font-family: "JetBrains Mono", monospace; font-size: clamp(22px, 2.2vw, 32px); font-weight: 600; letter-spacing: -.04em; }
+.date { margin-top: 3px; color: var(--muted); font-size: 13px; text-transform: capitalize; }
+
+.content { width: min(1500px, calc(100% - 48px)); margin: 0 auto; padding: 30px 0 36px; }
+.toolbar { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 20px; }
+.direction-control .form-group, .toolbar-actions .form-group { margin: 0; }
+.direction-control .shiny-options-group { display: flex; padding: 4px; border-radius: 12px; background: #0b1724; border: 1px solid var(--line); }
+.direction-control .radio-inline { margin: 0; padding: 10px 22px; border-radius: 8px; color: var(--muted); cursor: pointer; transition: .2s ease; }
+.direction-control .radio-inline:has(input:checked) { background: #193149; color: white; box-shadow: 0 3px 14px rgba(0,0,0,.2); }
+.direction-control input { position: absolute; opacity: 0; }
+.toolbar-actions { display: flex; align-items: center; gap: 10px; }
+.toolbar-actions .selectize-control { margin: 0; width: 210px; }
+.toolbar-actions .selectize-input, .toolbar-actions .selectize-input.input-active { background: #0b1724 !important; border: 1px solid var(--line); color: white; box-shadow: none; border-radius: 10px; padding: 11px 13px; }
+.toolbar-actions .selectize-dropdown { background: #142638; color: white; border-color: var(--line); }
+.toolbar-actions .selectize-dropdown .active { background: #21425e; color: white; }
+.refresh-button, .refresh-button:hover, .refresh-button:focus { height: 43px; border: 1px solid var(--line); border-radius: 10px; background: #0b1724; color: #bdd0df; box-shadow: none; }
+
+.board { overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: rgba(12, 25, 40, .8); box-shadow: 0 28px 70px rgba(0,0,0,.22); }
+.board-heading, .flight-row { display: grid; grid-template-columns: .62fr 2fr .85fr .58fr 1.45fr; align-items: center; column-gap: 20px; }
+.board-heading { min-height: 45px; padding: 0 28px; background: rgba(27, 49, 69, .58); color: #7890a5; font-size: 11px; text-transform: uppercase; letter-spacing: .14em; font-weight: 700; }
+.flight-row { min-height: 77px; padding: 11px 28px; border-top: 1px solid var(--line); transition: background .18s ease; }
+.flight-row:hover { background: rgba(74, 158, 220, .055); }
+.time-cell { font: 600 clamp(22px, 2vw, 29px)/1 "JetBrains Mono", monospace; letter-spacing: -.05em; }
+.place-cell { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.place-name { font-size: clamp(16px, 1.5vw, 20px); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.airline-name { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flight-cell { color: #bfd0df; font-family: "JetBrains Mono", monospace; font-size: 14px; }
+.detail-cell { font: 600 18px "JetBrains Mono", monospace; }
+.mobile-label { display: none; }
+.status-cell { justify-self: start; padding: 7px 11px; border-radius: 6px; font-size: 13px; font-weight: 600; line-height: 1.25; }
+.status-ok { color: #72e3bd; background: rgba(61, 205, 158, .1); }
+.status-call { color: #79dfff; background: rgba(63, 183, 230, .12); animation: soft-pulse 2s infinite; }
+.status-warn { color: var(--amber); background: rgba(255, 200, 87, .1); }
+.status-alert { color: #ff8b8b; background: rgba(255, 107, 107, .1); }
+.status-muted { color: #9eb0bf; background: rgba(158, 176, 191, .08); }
+@keyframes soft-pulse { 50% { box-shadow: 0 0 0 4px rgba(63, 183, 230, .05); } }
+.empty-state { min-height: 300px; display: grid; place-items: center; color: var(--muted); }
+.board-footer { display: flex; justify-content: space-between; align-items: center; padding: 15px 5px 0; color: #667f94; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+.feed-status { display: flex; align-items: center; gap: 7px; }
+.signal-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 10px rgba(255, 200, 87, .5); }
+.is-live .signal-dot { background: #48d7aa; box-shadow: 0 0 10px rgba(72, 215, 170, .5); }
+.updated { color: #526b80; text-transform: none; letter-spacing: 0; }
+
+@media (max-width: 760px) {
+  .topbar { min-height: 88px; padding: 17px 18px; }
+  .product-name { font-size: 10px; }
+  .airport-name { font-size: 16px; }
+  .mark { transform: scale(.85) rotate(-12deg); }
+  .clock { font-size: 18px; }
+  .date { display: none; }
+  .content { width: calc(100% - 24px); padding-top: 18px; }
+  .toolbar { align-items: stretch; flex-direction: column; }
+  .direction-control .shiny-options-group { width: 100%; }
+  .direction-control .radio-inline { flex: 1; text-align: center; }
+  .toolbar-actions .form-group, .toolbar-actions .selectize-control { width: 100%; }
+  .refresh-button { flex: 0 0 44px; overflow: hidden; font-size: 0; }
+  .refresh-button i { font-size: 14px; }
+  .board-heading { display: none; }
+  .flight-row { grid-template-columns: 63px 1fr auto; grid-template-areas: "time place detail" "flight status status"; gap: 8px 13px; padding: 16px; min-height: 92px; }
+  .time-cell { grid-area: time; font-size: 20px; }
+  .place-cell { grid-area: place; }
+  .place-name { font-size: 16px; }
+  .flight-cell { grid-area: flight; font-size: 11px; }
+  .detail-cell { grid-area: detail; font-size: 16px; }
+  .mobile-label { display: block; color: var(--muted); font: 9px Inter, sans-serif; text-transform: uppercase; letter-spacing: .08em; text-align: center; margin-bottom: 3px; }
+  .status-cell { grid-area: status; justify-self: end; font-size: 11px; padding: 5px 8px; }
+  .footer-note { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
