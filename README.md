@@ -13,5 +13,7 @@ shiny::runApp()
 Appen krever pakkene `shiny`, `xml2`, `dplyr`, `purrr`, `tibble`, `lubridate`,
 `stringr` og `htmltools`.
 
+Flyplassene som vises i nedtrekkslisten vedlikeholdes i `data/airports.csv`.
+
 Designet er en selvstendig tolkning og bruker ikke Avinors logo eller andre
 merkevareelementer.

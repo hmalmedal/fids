@@ -9,14 +9,14 @@ suppressPackageStartupMessages({
   library(htmltools)
 })
 
-airport_choices <- c(
-  "Molde lufthavn" = "MOL",
-  "Oslo lufthavn" = "OSL",
-  "Bergen lufthavn" = "BGO",
-  "Trondheim lufthavn" = "TRD",
-  "Stavanger lufthavn" = "SVG",
-  "Troms\u00f8 lufthavn" = "TOS"
+airport_data <- read.csv(
+  file.path("data", "airports.csv"),
+  encoding = "UTF-8",
+  stringsAsFactors = FALSE,
+  check.names = FALSE
 )
+
+airport_choices <- setNames(airport_data$code, airport_data$airport)
 
 airport_labels <- setNames(names(airport_choices), airport_choices)
 
